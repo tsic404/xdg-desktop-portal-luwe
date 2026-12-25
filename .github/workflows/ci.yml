@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+      - "multica/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Ensure dbus-daemon
+        run: |
+          if ! command -v dbus-daemon >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y dbus
+          fi
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Build
+        run: cargo build --locked
+      - name: Unit and D-Bus interface tests
+        run: cargo test --locked
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Unit-test coverage (lib and bin targets only)
+        run: mkdir -p target/coverage && cargo llvm-cov --lib --bins --locked --lcov --output-path target/coverage/lcov.info
+      - name: Production source unit-test coverage (lines >= 80%)
+        run: python3 scripts/check-production-coverage.py target/coverage/lcov.info 80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: target/coverage/lcov.info
