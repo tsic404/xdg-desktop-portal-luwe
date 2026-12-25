@@ -1,0 +1,35 @@
+# Arch Linux package for xdg-desktop-portal-luwe, testing-AUR style.
+# This VCS package builds the latest main commit and does not pin a hash;
+# record the installed commit as evidence.
+pkgname=xdg-desktop-portal-luwe
+pkgver=0.1.0
+pkgver() {
+  cd "$srcdir/${pkgname}"
+  awk '/^version[[:space:]]*=/ { gsub(/["]/, "", $3); print $3; exit }' Cargo.toml
+}
+pkgrel=1
+pkgdesc="Standard XDG Desktop Portal backend for LUWE logins"
+arch=('x86_64' 'aarch64')
+url="https://github.com/tsic404/xdg-desktop-portal-luwe"
+license=('custom:pending')  # no license has been declared by the rights holder
+depends=('glibc')
+makedepends=('git' 'cargo' 'rust')
+source=("git+https://github.com/tsic404/xdg-desktop-portal-luwe.git#branch=main")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/${pkgname}"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$srcdir/${pkgname}"
+  install -Dm755 target/release/xdg-desktop-portal-luwe \
+    "$pkgdir/usr/bin/xdg-desktop-portal-luwe"
+  install -Dm644 packaging/portal/org.freedesktop.impl.portal.Luwe.portal \
+    "$pkgdir/usr/share/xdg-desktop-portal/portals/org.freedesktop.impl.portal.Luwe.portal"
+  install -Dm644 packaging/dbus/org.freedesktop.impl.portal.Luwe.service \
+    "$pkgdir/usr/share/dbus-1/services/org.freedesktop.impl.portal.Luwe.service"
+  install -Dm644 packaging/systemd/xdg-desktop-portal-luwe.service \
+    "$pkgdir/usr/lib/systemd/user/xdg-desktop-portal-luwe.service"
+}

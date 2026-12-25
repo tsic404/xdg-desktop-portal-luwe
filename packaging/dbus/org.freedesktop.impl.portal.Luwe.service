@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.Luwe
+Exec=/usr/bin/xdg-desktop-portal-luwe
+SystemdService=xdg-desktop-portal-luwe.service
